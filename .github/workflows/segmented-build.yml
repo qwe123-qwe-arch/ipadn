@@ -27,9 +27,9 @@ jobs:
       - name: Apply segmented download patch
         working-directory: ${{ github.workspace }}
         run: |
-          curl -fsSL "https://aka.doubaocdn.com/s/6BRfCIjusU" -o /tmp/segmented-download.patch
+          curl -fsSL "https://aka.doubaocdn.com/s/yp1hHXBJTx" -o /tmp/segmented-download.patch
           actual="$(shasum -a 256 /tmp/segmented-download.patch | awk '{print $1}')"
-          test "$actual" = "3a58947b0a905fe00b74effa0f3eb4c25d99ddb6817992f55ddc99c5c1d38164"
+          test "$actual" = "15b0e1980103fe8a8554ea108894974a9c05cd3e351c318806b8f66a813ec6d4"
           git apply --check /tmp/segmented-download.patch
           git apply /tmp/segmented-download.patch
 

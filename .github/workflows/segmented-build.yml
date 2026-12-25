@@ -1,0 +1,95 @@
+name: Build iPadn Segmented
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipadn-segmented-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 95
+    defaults:
+      run:
+        working-directory: iPadn-iOS
+        shell: bash
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+
+      - name: Apply segmented download patch
+        working-directory: ${{ github.workspace }}
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/6BRfCIjusU" -o /tmp/segmented-download.patch
+          actual="$(shasum -a 256 /tmp/segmented-download.patch | awk '{print $1}')"
+          test "$actual" = "3a58947b0a905fe00b74effa0f3eb4c25d99ddb6817992f55ddc99c5c1d38164"
+          git apply --check /tmp/segmented-download.patch
+          git apply /tmp/segmented-download.patch
+
+      - name: Set up Go for the Mac PKG bridge
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.5'
+          cache: false
+
+      - name: Set up Rust for the native installation library
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          cargo --version
+
+      - name: Select Xcode and report SDK
+        run: |
+          if [ -d /Applications/Xcode_27.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          elif [ -d /Applications/Xcode_27.1.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.1.app/Contents/Developer
+          elif [ -d /Applications/Xcode_27.0.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.0.app/Contents/Developer
+          fi
+          xcodebuild -version
+          xcodebuild -showsdks
+          mkdir -p build
+
+      - name: Verify project
+        run: |
+          python3 scripts/assemble_runtime.py
+          python3 scripts/verify_project.py
+
+      - name: Build unsigned device IPA
+        env:
+          IPADN_REQUIRE_MACPKG: '1'
+          IPADN_REQUIRE_NATIVE: '1'
+        run: |
+          set -o pipefail
+          bash scripts/build_unsigned_ipa.sh 2>&1 | tee build/build.log
+          IPADN_REQUIRE_MACPKG=1 IPADN_REQUIRE_NATIVE=1 python3 scripts/verify_ipa.py build/iPadn-unsigned.ipa
+          shasum -a 256 build/iPadn-unsigned.ipa > build/iPadn-unsigned.ipa.sha256
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: iPadn-segmented-unsigned-ipa
+          path: |
+            iPadn-iOS/build/iPadn-unsigned.ipa
+            iPadn-iOS/build/iPadn-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipadn-segmented-build-log
+          path: iPadn-iOS/build/build.log
+          if-no-files-found: ignore
+          retention-days: 7

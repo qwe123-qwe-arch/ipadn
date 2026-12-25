@@ -28,12 +28,12 @@ jobs:
       - name: Checkout fork
         uses: actions/checkout@v4
 
-      - name: Apply segmented download patch
+      - name: Apply segmented download and decrypt patch
         working-directory: ${{ github.workspace }}
         run: |
-          curl -fsSL "https://aka.doubaocdn.com/s/yp1hHXBJTx" -o /tmp/segmented-download.patch
+          curl -fsSL "https://aka.doubaocdn.com/s/6QdU2cSFRY" -o /tmp/segmented-download.patch
           actual="$(shasum -a 256 /tmp/segmented-download.patch | awk '{print $1}')"
-          test "$actual" = "15b0e1980103fe8a8554ea108894974a9c05cd3e351c318806b8f66a813ec6d4"
+          test "$actual" = "9fb18fe7ab7eb4d25018ab23709b555f817cea6ef86d9620ad1bda86613888ad"
           git apply --check /tmp/segmented-download.patch
           git apply /tmp/segmented-download.patch
 

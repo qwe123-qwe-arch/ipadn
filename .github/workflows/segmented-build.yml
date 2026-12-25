@@ -14,7 +14,11 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 95
     defaults:
       run:
@@ -79,7 +83,7 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: iPadn-segmented-unsigned-ipa
+          name: iPadn-segmented-unsigned-ipa-${{ matrix.runner }}
           path: |
             iPadn-iOS/build/iPadn-unsigned.ipa
             iPadn-iOS/build/iPadn-unsigned.ipa.sha256
@@ -91,7 +95,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ipadn-segmented-build-log
+          name: ipadn-segmented-build-log-${{ matrix.runner }}
           path: iPadn-iOS/build/build.log
           if-no-files-found: ignore
           retention-days: 7

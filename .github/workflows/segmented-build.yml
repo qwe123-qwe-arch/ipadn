@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-26, xcode-27]
+        runner: [macos-26-intel, macos-15, macos-26, xcode-27]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 95
     defaults:
@@ -31,9 +31,9 @@ jobs:
       - name: Apply segmented download and decrypt patch
         working-directory: ${{ github.workspace }}
         run: |
-          curl -fsSL "https://aka.doubaocdn.com/s/6QdU2cSFRY" -o /tmp/segmented-download.patch
+          curl -fsSL "https://aka.doubaocdn.com/s/LOCQRVN1oR" -o /tmp/segmented-download.patch
           actual="$(shasum -a 256 /tmp/segmented-download.patch | awk '{print $1}')"
-          test "$actual" = "9fb18fe7ab7eb4d25018ab23709b555f817cea6ef86d9620ad1bda86613888ad"
+          test "$actual" = "e0000312f58113478d40db85b16d07dda547dac4fc7827356409ad1dc1c30e50"
           git apply --check /tmp/segmented-download.patch
           git apply /tmp/segmented-download.patch
 

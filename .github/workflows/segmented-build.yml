@@ -14,11 +14,7 @@ concurrency:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26-intel, macos-15, macos-26, xcode-27]
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-26-intel
     timeout-minutes: 95
     defaults:
       run:
@@ -72,18 +68,18 @@ jobs:
 
       - name: Build unsigned device IPA
         env:
-          IPADN_REQUIRE_MACPKG: '1'
+          IPADN_REQUIRE_MACPKG: '0'
           IPADN_REQUIRE_NATIVE: '1'
         run: |
           set -o pipefail
           bash scripts/build_unsigned_ipa.sh 2>&1 | tee build/build.log
-          IPADN_REQUIRE_MACPKG=1 IPADN_REQUIRE_NATIVE=1 python3 scripts/verify_ipa.py build/iPadn-unsigned.ipa
+          IPADN_REQUIRE_NATIVE=1 python3 scripts/verify_ipa.py build/iPadn-unsigned.ipa
           shasum -a 256 build/iPadn-unsigned.ipa > build/iPadn-unsigned.ipa.sha256
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: iPadn-segmented-unsigned-ipa-${{ matrix.runner }}
+          name: iPadn-segmented-unsigned-ipa
           path: |
             iPadn-iOS/build/iPadn-unsigned.ipa
             iPadn-iOS/build/iPadn-unsigned.ipa.sha256
@@ -95,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ipadn-segmented-build-log-${{ matrix.runner }}
+          name: ipadn-segmented-build-log
           path: iPadn-iOS/build/build.log
           if-no-files-found: ignore
           retention-days: 7

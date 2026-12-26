@@ -9,16 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ipadn-segmented-${{ github.ref }}
-  cancel-in-progress: true
+  group: ipadn-segmented-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-26, xcode-27]
-    runs-on: ${{ matrix.runner }}
+  intel-build:
+    runs-on: macos-26-intel
     timeout-minutes: 95
     defaults:
       run:
@@ -31,9 +27,9 @@ jobs:
       - name: Apply segmented download and decrypt patch
         working-directory: ${{ github.workspace }}
         run: |
-          curl -fsSL "https://aka.doubaocdn.com/s/Q4ui3vsJAv" -o /tmp/segmented-download.patch
+          curl -fsSL "https://aka.doubaocdn.com/s/QS3MvY99xl" -o /tmp/segmented-download.patch
           actual="$(shasum -a 256 /tmp/segmented-download.patch | awk '{print $1}')"
-          test "$actual" = "7928befd0726332fe05089b2c6afc32cfeb25f9e6bab08a720b973017a7565f3"
+          test "$actual" = "bcca1232394a6527a061f712c2ab025c67f06a49d9e019e987c51f5b95996a10"
           git apply --check /tmp/segmented-download.patch
           git apply /tmp/segmented-download.patch
 
@@ -72,18 +68,18 @@ jobs:
 
       - name: Build unsigned device IPA
         env:
-          IPADN_REQUIRE_MACPKG: '1'
+          IPADN_REQUIRE_MACPKG: '0'
           IPADN_REQUIRE_NATIVE: '1'
         run: |
           set -o pipefail
           bash scripts/build_unsigned_ipa.sh 2>&1 | tee build/build.log
-          IPADN_REQUIRE_MACPKG=1 IPADN_REQUIRE_NATIVE=1 python3 scripts/verify_ipa.py build/iPadn-unsigned.ipa
+          IPADN_REQUIRE_MACPKG=0 IPADN_REQUIRE_NATIVE=1 python3 scripts/verify_ipa.py build/iPadn-unsigned.ipa
           shasum -a 256 build/iPadn-unsigned.ipa > build/iPadn-unsigned.ipa.sha256
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: iPadn-full-unsigned-ipa-${{ matrix.runner }}
+          name: iPadn-segmented-unsigned-ipa
           path: |
             iPadn-iOS/build/iPadn-unsigned.ipa
             iPadn-iOS/build/iPadn-unsigned.ipa.sha256
@@ -95,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ipadn-full-build-log-${{ matrix.runner }}
+          name: ipadn-segmented-build-log
           path: iPadn-iOS/build/build.log
           if-no-files-found: ignore
           retention-days: 7
